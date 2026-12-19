@@ -40,3 +40,7 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+# Local database files
+*.db
+*.db-shm
+*.db-wal
