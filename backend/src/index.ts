@@ -1,46 +1,35 @@
 import "dotenv/config";
-import cors from "cors";
 import express from "express";
 import { getPool } from "./db/pool.js";
-import { connectionRouter } from "./routes/connection.routes.js";
-import { agentRoutes } from "./routes/agent.routes.js";
-import { mountMcpServer } from "./mcp/mount.js";
 
 const app = express();
-const port = Number(process.env.PORT) || 4000;
-const appOrigin = process.env.APP_URL ?? "http://localhost:3000";
-
-app.use(
-  cors({
-    origin: appOrigin,
-    credentials: true,
-  }),
-);
-
-app.use(express.json());
 
 app.get("/health", async (_req, res) => {
   try {
     await getPool().query("SELECT 1");
     res.json({ status: "ok", service: "agentic-calendar-app", database: "up" });
   } catch {
-    res.status(503).json({
-      status: "error",
-      service: "agentic-calendar-app",
-      database: "down",
-    });
+    res.status(503).json({ status: "error", service: "agentic-calendar-app", database: "down" });
   }
 });
 
-app.use("/api/connections", connectionRouter);
-app.use("/api/agent", agentRoutes);
+let application: Promise<typeof import("./application.js")> | undefined;
 
-mountMcpServer(app);
+app.use(async (req, res, next) => {
+  try {
+    application ??= import("./application.js");
+    const { default: backend } = await application;
+    backend(req, res, next);
+  } catch (error) {
+    console.error("Backend initialization failed", error instanceof Error ? error.name : "Unknown error");
+    if (res.headersSent) return next(error);
+    res.status(503).json({ error: "Backend initialization failed. Check runtime logs." });
+  }
+});
 
 export default app;
 
 if (!process.env.VERCEL) {
-  app.listen(port, () => {
-    console.log(`Agentic Calendar App is running on port: ${port}`);
-  });
+  const port = Number(process.env.PORT) || 4000;
+  app.listen(port, () => console.log(`Agentic Calendar App is running on port: ${port}`));
 }
