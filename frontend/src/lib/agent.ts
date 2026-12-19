@@ -1,7 +1,7 @@
-import { apiFetch } from "./api";
+import { apiFetch, API_URL } from "./api";
 
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? process.env.NEXT_PUBLIC_API_URI ?? "http://localhost:4000"
+
 
 export type AgentStreamEvent = {
     type: "started" | "progress" | "token" | "completed" | "error";
@@ -43,7 +43,7 @@ export async function streamAgentChat (
         method: 'POST',
         headers: {
             Authorization: `Bearer ${token}`,
-            "Cpntent-Type" : "application/json",
+            "Content-Type" : "application/json",
             Accept: "text/event-stream"
         },
         body: JSON.stringify(input),

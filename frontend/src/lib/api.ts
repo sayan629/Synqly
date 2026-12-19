@@ -1,4 +1,7 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? process.env.NEXT_PUBLIC_API_URI ?? "http://localhost:4000";
+// Production requests use the shared Vercel domain and its /api rewrite.
+export const API_URL = process.env.NODE_ENV === "production"
+  ? ""
+  : process.env.NEXT_PUBLIC_API_URL ?? process.env.NEXT_PUBLIC_API_URI ?? "http://localhost:4000";
 
 export async function apiFetch<T>(
   path: string,
