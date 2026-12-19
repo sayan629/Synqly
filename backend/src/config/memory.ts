@@ -1,12 +1,13 @@
-import { LibSQLStore } from "@mastra/libsql";
+import { PostgresStore } from "@mastra/pg";
 import { Memory } from "@mastra/memory";
-import { resolve } from "node:path";
 
-const dbPath = resolve(process.cwd(), "mastra.db");
+if (!process.env.DATABASE_URL) {
+  throw new Error("DATABASE_URL is required for agent memory storage.");
+}
 
-export const memoryStore = new LibSQLStore({
+export const memoryStore = new PostgresStore({
   id: "meeting-assistant-memory",
-  url: `file:${dbPath}`,
+  connectionString: process.env.DATABASE_URL,
 });
 
 export function createAgentMemory() {

@@ -37,6 +37,10 @@ app.use("/api/agent", agentRoutes);
 
 mountMcpServer(app);
 
-app.listen(port, () => {
-  console.log(`Agentic Calendar App is running on port: ${port}`);
-});
+export default app;
+
+if (!process.env.VERCEL) {
+  app.listen(port, () => {
+    console.log(`Agentic Calendar App is running on port: ${port}`);
+  });
+}
