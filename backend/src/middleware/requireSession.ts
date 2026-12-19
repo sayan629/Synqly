@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { descopeClient } from "../config/descope.js";
+import { getDescopeClient } from "../config/descope.js";
 import { ensureUser } from "../repositories/user.repository.js";
 
 export type AuthContext = {
@@ -20,7 +20,7 @@ export async function requireSession(req: Request, res: Response, next: NextFunc
 
   let authInfo;
   try {
-    authInfo = await descopeClient.validateSession(token);
+    authInfo = await getDescopeClient().validateSession(token);
   } catch {
     res.status(401).json({ error: "Session expired or invalid", success: false });
     return;

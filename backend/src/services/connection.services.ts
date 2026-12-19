@@ -1,4 +1,4 @@
-import { CALENDAR_CONNECTION_ID, CALENDAR_CONNECTION_LABEL, descopeClient } from "../config/descope.js";
+import { CALENDAR_CONNECTION_ID, CALENDAR_CONNECTION_LABEL, getDescopeClient } from "../config/descope.js";
 import { getCalendarConnectionRow, upsertCalendarConnection } from "../repositories/connection.repository.js";
 import { CalendarConnectionError, calendarIdentityFingerprint, getCalendarAccessToken } from "./token.service.js";
 
@@ -15,7 +15,7 @@ export async function createCalendarConnectUrl(input: {
   if (!process.env.DESCOPE_PROJECT_ID || !CALENDAR_CONNECTION_ID) {
     throw new Error("Google Calendar connection is not configured.");
   }
-  const response = await descopeClient.outbound.connect(
+  const response = await getDescopeClient().outbound.connect(
     CALENDAR_CONNECTION_ID,
     { redirectUrl: input.redirectUrl },
     input.refreshToken,

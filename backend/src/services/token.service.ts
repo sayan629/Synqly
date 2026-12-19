@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { CALENDAR_CONNECTION_ID, descopeClient } from "../config/descope.js";
+import { CALENDAR_CONNECTION_ID, getDescopeClient } from "../config/descope.js";
 
 // Correlate dashboard and MCP identities without logging tokens or raw user IDs.
 export function calendarIdentityFingerprint(authUserId: string) {
@@ -26,7 +26,7 @@ export async function getCalendarAccessToken(authUserId: string): Promise<string
 
   let response;
   try {
-    response = await descopeClient.management.outboundApplication.fetchToken(
+    response = await getDescopeClient().management.outboundApplication.fetchToken(
       CALENDAR_CONNECTION_ID,
       authUserId,
     );

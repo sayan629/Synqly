@@ -1,20 +1,18 @@
-import DescopeClient from '@descope/node-sdk'
+import DescopeClient from "@descope/node-sdk";
 
+let client: ReturnType<typeof DescopeClient> | undefined;
 
-const projectId = process.env.DESCOPE_PROJECT_ID
-const managementKey = process.env.DESCOPE_MANAGEMENT_KEY
-
-
-if(!projectId){
-    console.warn("DESCOPE_PROJECT_ID is not set");
-
+export function getDescopeClient() {
+  const projectId = process.env.DESCOPE_PROJECT_ID?.trim();
+  if (!projectId) {
+    throw new Error("DESCOPE_PROJECT_ID is not configured.");
+  }
+  client ??= DescopeClient({
+    projectId,
+    managementKey: process.env.DESCOPE_MANAGEMENT_KEY,
+  });
+  return client;
 }
 
-export const descopeClient = DescopeClient({
-    projectId: projectId ?? "",
-    managementKey : managementKey ?? ""
-});
-
-export const CALENDAR_CONNECTION_ID = process.env.DESCOPE_CALENDAR_CONNECTION_ID ?? "google-calendar"
-
-export const CALENDAR_CONNECTION_LABEL = "Google Calendar"
+export const CALENDAR_CONNECTION_ID = process.env.DESCOPE_CALENDAR_CONNECTION_ID ?? "google-calendar";
+export const CALENDAR_CONNECTION_LABEL = "Google Calendar";
