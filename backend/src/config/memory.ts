@@ -1,18 +1,21 @@
 import { PostgresStore } from "@mastra/pg";
 import { Memory } from "@mastra/memory";
 
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL is required for agent memory storage.");
-}
+let memoryStore: PostgresStore | undefined;
 
-export const memoryStore = new PostgresStore({
-  id: "meeting-assistant-memory",
-  connectionString: process.env.DATABASE_URL,
-});
+function getMemoryStore() {
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is required for agent memory storage.");
+  }
+  return memoryStore ??= new PostgresStore({
+    id: "meeting-assistant-memory",
+    connectionString: process.env.DATABASE_URL,
+  });
+}
 
 export function createAgentMemory() {
   return new Memory({
-    storage: memoryStore,
+    storage: getMemoryStore(),
     options: {
       lastMessages: 20,
       workingMemory: {
