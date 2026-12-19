@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useDescope, useSession, useUser } from "@descope/nextjs-sdk/client";
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const styles = {
   loadingShell:
@@ -21,9 +21,15 @@ const styles = {
 function DashboardPage() {
   const sdk = useDescope();
   const router = useRouter();
-  const { isAuthenticated, sessionToken } = useSession();
+  const { isAuthenticated, isSessionLoading, sessionToken } = useSession();
   const { user, isUserLoading } = useUser();
   const [loggingOut, setLoggingout] = useState(false);
+
+  useEffect(() => {
+    if (!isSessionLoading && !isAuthenticated) {
+      router.replace("/sign-in");
+    }
+  }, [isSessionLoading, isAuthenticated, router]);
 
   const label = user?.email || user?.name || "Signed in User";
 
@@ -40,8 +46,16 @@ function DashboardPage() {
     }
   }
 
-  if (!isAuthenticated || !sessionToken) {
+  if (isSessionLoading || !isAuthenticated) {
     return <div className={styles.loadingShell}>Checking session...</div>;
+  }
+
+  if (!sessionToken) {
+    return (
+      <div className={styles.loadingShell}>
+        <a href="/sign-in" className="underline">Session unavailable. Sign in again.</a>
+      </div>
+    );
   }
 
   return (

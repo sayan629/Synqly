@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
 import {
   ConnectCalendar,
-  fetchCalendarConnection,
   refreshCalendarConnection,
 } from "@/lib/connections";
 
@@ -43,14 +42,16 @@ function ConnectionsPanel({ sessionToken }: { sessionToken: string }) {
   const [connection, setConnection] = useState<ConnectionInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleLoadCalendarConnection = useCallback(async () => {
     setLoading(true);
+    setError(null);
 
     try {
-      setConnection(await fetchCalendarConnection(sessionToken));
-    } catch {
-      console.log("failed to load calendar connection");
+      setConnection(await refreshCalendarConnection(sessionToken));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load connection.");
     } finally {
       setLoading(false);
     }
@@ -64,8 +65,9 @@ function ConnectionsPanel({ sessionToken }: { sessionToken: string }) {
     setBusy(true);
     try {
       await ConnectCalendar(sessionToken);
-    } catch {
-      console.log("failed to connect");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not connect.");
+      setBusy(false);
     }
   }
 
@@ -75,8 +77,8 @@ function ConnectionsPanel({ sessionToken }: { sessionToken: string }) {
     try {
       await refreshCalendarConnection(sessionToken);
       await handleLoadCalendarConnection();
-    } catch {
-      console.log("failed to refresh");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not refresh.");
     } finally {
       setBusy(false);
     }
@@ -88,8 +90,11 @@ function ConnectionsPanel({ sessionToken }: { sessionToken: string }) {
     <div className={styles.root}>
       <p className={styles.title}>Connections</p>
 
-      {loading || !connection ? (
+      {error && <p role="alert" className={styles.error}>{error}</p>}
+      {loading || (!connection && !error) ? (
         <Skeleton className={styles.skeleton} />
+      ) : !connection ? (
+        <Button size="sm" onClick={handleLoadCalendarConnection}>Retry</Button>
       ) : (
         <div className={styles.row}>
           <div

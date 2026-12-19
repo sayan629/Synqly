@@ -10,10 +10,10 @@ function textResult(data: unknown) {
 
 function authUserIdFromToken(token: string): string {
   const payload = JSON.parse(
-    Buffer.from(token.split(".")[1] ?? "", "base64").toString("utf8"),
+    Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"),
   ) as { sub?: string };
 
-  if (!payload.sub) {
+  if (typeof payload.sub !== "string" || !payload.sub) {
     throw new Error("MCP token has no user id");
   }
 
@@ -38,7 +38,7 @@ export const listUpcomingMeetingsTools = defineMcpTool({
   input: {
     maxResults: z.number().int().min(1).max(20).optional(),
 
-        todayOnly: z
+    todayOnly: z
       .boolean()
       .optional()
       .describe("If true, only return events for today"),
@@ -59,7 +59,7 @@ export const listUpcomingMeetingsTools = defineMcpTool({
       return textResult({ meetings });
     } catch (error) {
       const message = error instanceof Error ? error.message : "List Failed";
-      return textResult({ error: message });
+      return { ...textResult({ error: message }), isError: true };
     }
   },
 });

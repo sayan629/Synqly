@@ -1,68 +1,53 @@
 import type { Request, Response, NextFunction } from "express";
-import { error } from "node:console";
-import { success } from "zod";
 import { descopeClient } from "../config/descope.js";
 import { ensureUser } from "../repositories/user.repository.js";
 
 export type AuthContext = {
-    authUserId: string;
-    userId: string;
-    email?: string;
-    name?: string;
-    token: Record<string, unknown>
-}
+  authUserId: string;
+  userId: string;
+  email?: string;
+  name?: string;
+  token: Record<string, unknown>;
+};
 
-declare global{
-    namespace Express{
-        interface Request{
-            auth?: AuthContext
-        }
-    }
-}
+export async function requireSession(req: Request, res: Response, next: NextFunction) {
+  const header = req.headers.authorization;
+  const token = header?.startsWith("Bearer ") ? header.slice(7).trim() : null;
+  if (!token) {
+    res.status(401).json({ error: "Unauthorized", success: false });
+    return;
+  }
 
-export async function requireSession(
-    req: Request,
-    res: Response,
-    next: NextFunction
-) {
-    const header = req.headers.authorization
-    const token = header?.startsWith("Bearer ")?
-    header.slice("Bearer ".length).trim(): null;
+  let authInfo;
+  try {
+    authInfo = await descopeClient.validateSession(token);
+  } catch {
+    res.status(401).json({ error: "Session expired or invalid", success: false });
+    return;
+  }
+  if (!authInfo) {
+    res.status(401).json({ error: "Unauthorized", success: false });
+    return;
+  }
 
-    if(!token){
-        res.status(401).json({error: "Unauthorized", success: false})
-        return
-    }
+  const claims = authInfo.token as Record<string, unknown>;
+  const authUserId = typeof claims.sub === "string" ? claims.sub : "";
+  if (!authUserId) {
+    res.status(401).json({ error: "Invalid session", success: false });
+    return;
+  }
+  const email = typeof claims.email === "string" ? claims.email : undefined;
+  const name = typeof claims.name === "string" ? claims.name : undefined;
 
-    try {
-        const authInfo = await descopeClient.validateSession(token)
-        const claims = authInfo.token as Record<string, unknown>
-        const authUserId = String(claims.sub ?? "")
+  let user;
+  try {
+    user = await ensureUser({ authUserId, email });
+  } catch (error) {
+    console.error("User database lookup failed:", error instanceof Error ? error.message : "Database error");
+    res.status(503).json({ error: "Database unavailable. Check the backend database connection.", success: false });
+    return;
+  }
 
-        if(!authInfo){
-            res.status(401).json({error: "Unauthorized", success: false})
-            return
-        }
-
-        const email = typeof claims.email === "string" ? claims.email : undefined
-        const user = await ensureUser({authUserId, email})
-
-        // add auth info in ur req object
-
-        req.auth = {
-            authUserId,
-            email,
-            name: typeof claims.name === 'string' ? claims.name : undefined,
-            userId: user.id,
-            token: claims
-        }
-
-        next()
-
-    } catch (error) {
-
-        res.status(401).json({error: "session expired"})
-        
-    }
-    
+  req.user = { authUserId, userId: user.id, email, name, token: claims };
+  next();
 }
